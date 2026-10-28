@@ -1,7 +1,9 @@
 package org.jetbrains.conf.bookify.members;
 
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.ListCrudRepository;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,9 +13,30 @@ import java.util.UUID;
 interface BorrowingRepository extends ListCrudRepository<Borrowing, UUID> {
 
     @Override
-    @EntityGraph(attributePaths = {"requestedBook", "book", "member"},
-            type = EntityGraph.EntityGraphType.LOAD)
+    @EntityGraph(value = "Borrowing.details", type = EntityGraph.EntityGraphType.LOAD)
     Optional<Borrowing> findById(UUID id);
+
+    @Query("""
+            SELECT b FROM Borrowing b
+            WHERE b.status = APPROVED
+              AND b.returnDate IS NULL
+              AND b.borrowDate < :borrowedBefore
+              AND b.member.enabled = true
+              AND lower(b.member.email) LIKE concat('%@', lower(:emailDomain))
+            ORDER BY b.borrowDate, b.id
+            """)
+    List<Borrowing> findOverdueBorrowings(@Param("borrowedBefore") LocalDateTime borrowedBefore,
+                                         @Param("emailDomain") String emailDomain);
+
+    @Query("""
+            SELECT new org.jetbrains.conf.bookify.members.BorrowingSummary(
+                b.id, b.book.name, b.member.name, b.borrowDate, b.status
+            )
+            FROM Borrowing b
+            WHERE b.member.id = :memberId AND b.book IS NOT NULL
+            ORDER BY b.borrowDate DESC, b.id
+            """)
+    List<BorrowingSummary> findSummariesByMemberId(@Param("memberId") UUID memberId);
 
     /**
      * Find all borrowings for a specific member.

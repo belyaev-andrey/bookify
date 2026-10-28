@@ -9,6 +9,22 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "book")
+@NamedStatement(
+        name = "Book.rename",
+        statement = """
+                UPDATE Book b
+                SET b.name = :name
+                WHERE b.id = :id
+                """
+)
+@NamedNativeStatement(
+        name = "Book.renameNative",
+        statement = """
+                UPDATE book
+                SET name = :name
+                WHERE id = :id
+                """
+)
 @NullUnmarked
 public class Book implements Persistable<@NonNull UUID> {
 

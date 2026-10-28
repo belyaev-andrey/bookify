@@ -16,6 +16,14 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "borrowing")
+@NamedEntityGraph(
+        name = "Borrowing.details",
+        attributeNodes = {
+                @NamedAttributeNode("book"),
+                @NamedAttributeNode("requestedBook"),
+                @NamedAttributeNode("member")
+        }
+)
 @NullUnmarked
 class Borrowing implements Persistable<@NonNull UUID> {
     @Id

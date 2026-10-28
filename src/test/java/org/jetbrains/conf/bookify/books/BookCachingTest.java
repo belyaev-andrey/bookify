@@ -6,6 +6,8 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
@@ -83,6 +85,44 @@ class BookCachingTest {
         } finally {
             bookRepository.deleteById(bookId);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void namedStatementsRenameOnlyTheRequestedBookAndRefreshCaches(boolean nativeSql) {
+        Book original = bookRepository.save(book(null, "Original title", "9780000000003", true));
+        Book other = bookRepository.save(book(null, "Another book", "9780000000004", true));
+        UUID bookId = Objects.requireNonNull(original.getId());
+        UUID otherBookId = Objects.requireNonNull(other.getId());
+
+        try {
+            assertThat(bookService.findById(bookId).orElseThrow().getName()).isEqualTo("Original title");
+            assertThat(bookService.findAll()).extracting(Book::getName).contains("Original title");
+
+            int updatedBooks = nativeSql
+                    ? bookService.renameBookNative(bookId, "Updated title")
+                    : bookService.renameBook(bookId, "Updated title");
+            assertThat(updatedBooks).isEqualTo(1);
+
+            assertThat(bookService.findById(bookId).orElseThrow().getName()).isEqualTo("Updated title");
+            assertThat(bookService.findAll())
+                    .filteredOn(book -> bookId.equals(book.getId()))
+                    .extracting(Book::getName)
+                    .containsExactly("Updated title");
+            assertThat(bookRepository.findById(otherBookId).orElseThrow().getName()).isEqualTo("Another book");
+        } finally {
+            bookRepository.deleteById(bookId);
+            bookRepository.deleteById(otherBookId);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void namedStatementsReturnZeroForAnUnknownBook(boolean nativeSql) {
+        int updatedBooks = nativeSql
+                ? bookService.renameBookNative(UUID.randomUUID(), "Missing book")
+                : bookService.renameBook(UUID.randomUUID(), "Missing book");
+        assertThat(updatedBooks).isZero();
     }
 
     @Test

@@ -21,6 +21,25 @@ Run the test suite with Java 21 and Docker available for PostgreSQL Testcontaine
 
 The event publication integration tests cover successful asynchronous processing and completion, and rollback of both an entity and its publication in the same transaction.
 
+## Hibernate screenshot samples
+
+All examples are executable against PostgreSQL through the integration tests. The named statement APIs use JPA 4.0, supported by Hibernate 8; projections, entity graphs, CTEs, and window functions are broader Hibernate capabilities.
+
+| Sample | Start here | What to show in the editor |
+| --- | --- | --- |
+| Named JPQL statement | `BookService.renameBook` → `Book` / `@NamedStatement(name = "Book.rename")` | Navigate from the string in `createNamedStatement("Book.rename")` to the JPQL text block. |
+| Named native SQL statement | `BookService.renameBookNative` → `Book` / `@NamedNativeStatement(name = "Book.renameNative")` | Navigate to the SQL declaration; compare the `book` table and column names with the JPQL entity properties. |
+| HQL completion and validation | `BorrowingRepository.findOverdueBorrowings` | Invoke completion after `b.member.` to show `email`, `enabled`, and other mapped properties; navigate between `:borrowedBefore` / `:emailDomain` and their `@Param` declarations. |
+| Record projection | `BorrowingRepository.findSummariesByMemberId` → `BorrowingSummary` | Show the `SELECT new` constructor expression beside the record; navigate from the query to its constructor or from property paths to entity fields. |
+| Named entity graph | `BorrowingRepository.findById` → `Borrowing` / `@NamedEntityGraph(name = "Borrowing.details")` | Navigate from the graph name to its declaration and show completion or navigation for the `book`, `requestedBook`, and `member` attribute names. |
+| CTE and window function | `BookFineRateRepository.findLatestRatesAsOf` → `ApplicableFineRate` | Show `WITH rankedRates`, `row_number() OVER (PARTITION BY … ORDER BY …)`, and the record projection that returns the latest applicable rate for each book. |
+
+On the default macOS keymap, use **⌘B** for Go to Declaration, **⌥Space** for Quick Definition, and **⌃Space** for completion. Screenshot navigation, completion, and highlighting depend on the installed IntelliJ IDEA version and enabled persistence support.
+
+For an inspection screenshot, temporarily change `b.member.email` to `b.member.emali` in the overdue query, or change `:borrowedBefore` to a name that does not match `@Param`. Capture the diagnostic, then undo the edit before running the application: Spring Data validates these queries at startup.
+
+`BookCachingTest` exercises both JPQL and SQL mutations, including affected-row counts and cache refresh. `BorrowingQuerySamplesTest` covers overdue filtering, record results, and detached graph associations. `BookFineRateQuerySamplesTest` covers historical rates, future-rate exclusion, per-book ranking, and deterministic ordering when effective dates tie.
+
 ## Application Architecture
 
 ### Spring Data Repositories AOT implementation

@@ -55,6 +55,41 @@ class BookService {
     }
 
     /**
+     * Rename a book using a named JPQL statement and return the number of updated books.
+     * Bulk statements bypass managed entities, so flush pending changes and clear stale state.
+     */
+    @Caching(evict = {
+            @CacheEvict(cacheNames = BOOKS_CACHE, key = "#id"),
+            @CacheEvict(cacheNames = ALL_BOOKS_CACHE, allEntries = true)
+    })
+    int renameBook(UUID id, String name) {
+        entityManager.flush();
+        int updatedBooks = entityManager.createNamedStatement("Book.rename")
+                .setParameter("id", id)
+                .setParameter("name", name)
+                .execute();
+        entityManager.clear();
+        return updatedBooks;
+    }
+
+    /**
+     * Execute the native SQL counterpart of {@link #renameBook(UUID, String)}.
+     */
+    @Caching(evict = {
+            @CacheEvict(cacheNames = BOOKS_CACHE, key = "#id"),
+            @CacheEvict(cacheNames = ALL_BOOKS_CACHE, allEntries = true)
+    })
+    int renameBookNative(UUID id, String name) {
+        entityManager.flush();
+        int updatedBooks = entityManager.createNamedStatement("Book.renameNative")
+                .setParameter("id", id)
+                .setParameter("name", name)
+                .execute();
+        entityManager.clear();
+        return updatedBooks;
+    }
+
+    /**
      * Remove a book from the catalog
      * @param id the id of the book to remove
      * @throws BookDeleteException if the book has borrowing records (active or historical)
