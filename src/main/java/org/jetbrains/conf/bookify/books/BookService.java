@@ -71,24 +71,7 @@ class BookService {
         entityManager.clear();
         return updatedBooks;
     }
-
-    /**
-     * Execute the native SQL counterpart of {@link #renameBook(UUID, String)}.
-     */
-    @Caching(evict = {
-            @CacheEvict(cacheNames = BOOKS_CACHE, key = "#id"),
-            @CacheEvict(cacheNames = ALL_BOOKS_CACHE, allEntries = true)
-    })
-    int renameBookNative(UUID id, String name) {
-        entityManager.flush();
-        int updatedBooks = entityManager.createNamedStatement("Book.renameNative")
-                .setParameter("id", id)
-                .setParameter("name", name)
-                .execute();
-        entityManager.clear();
-        return updatedBooks;
-    }
-
+    
     /**
      * Remove a book from the catalog
      * @param id the id of the book to remove
