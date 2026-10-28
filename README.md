@@ -2,6 +2,25 @@
 
 This project demonstrates the use of Spring Modulith to create a modular application structure for a book management system.
 
+## Runtime stack
+
+- Java 21 or later
+- Spring Boot 4.2.0-RC1, including Spring Framework 7.1.0-RC1 and Spring Data JPA 4.2.0-RC1
+- Hibernate ORM 8.0.0.Beta3 and Jakarta Persistence 4.0.0-M7
+- Spring Modulith 2.2.0-RC1
+
+This branch uses preview releases. The Hibernate and Jakarta Persistence versions explicitly override Spring Boot's defaults. Spring Data JPA 4.2 supplies compatibility adapters for the JPA 4.0 APIs.
+
+Spring Modulith persists its event publication log through its JDBC starter because its JPA event store still calls query methods removed in JPA 4.0. Application entities and repositories use Hibernate and Spring Data JPA. The JDBC store uses the existing event publication tables managed by Liquibase; automatic JDBC schema initialization is disabled.
+
+Run the test suite with Java 21 and Docker available for PostgreSQL Testcontainers:
+
+```shell
+./mvnw clean verify
+```
+
+The event publication integration tests cover successful asynchronous processing and completion, and rollback of both an entity and its publication in the same transaction.
+
 ## Application Architecture
 
 ### Spring Data Repositories AOT implementation
