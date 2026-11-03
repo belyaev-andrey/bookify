@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -28,6 +29,15 @@ class SecurityTest {
 
     @Autowired
     private MockMvcTester mockMvc;
+
+    @Autowired
+    private Environment environment;
+
+    @Test
+    void actuatorEndpointsAreExposedAsConfigured() {
+        assertThat(environment.getProperty("management.endpoints.web.exposure.include")).isEqualTo("*");
+        assertThat(environment.getProperty("management.endpoints.jmx.exposure.include")).isEqualTo("health,info");
+    }
 
     @Nested
     class UnauthorizedAccess {
@@ -136,6 +146,13 @@ class SecurityTest {
         @Test
         void searchMembers_withoutAuth_returnsOk() {
             var result = mockMvc.get().uri("/api/members/search?name=John");
+
+            assertThat(result).hasStatus(HttpStatus.OK);
+        }
+
+        @Test
+        void actuatorBeans_withoutAuth_returnsOk() {
+            var result = mockMvc.get().uri("/actuator/beans");
 
             assertThat(result).hasStatus(HttpStatus.OK);
         }

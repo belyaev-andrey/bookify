@@ -23,12 +23,34 @@ The event publication integration tests cover successful asynchronous processing
 
 ## Hibernate screenshot samples
 
-All examples are executable against PostgreSQL through the integration tests. The named statement APIs use JPA 4.0, supported by Hibernate 8; projections, entity graphs, CTEs, and window functions are broader Hibernate capabilities.
+All examples are executable against PostgreSQL through the integration tests, using Hibernate **8.0.0.Beta3** and Jakarta Persistence **4.0.0-M7**.
+
+### Hibernate 8 / JPA 4 API samples
+
+These samples use APIs or behavior added to the JPA 4 standard. Some, including implicit record construction and JPQL-to-Criteria conversion, were Hibernate extensions in earlier releases; their inclusion here demonstrates JPA 4 standardization rather than a capability exclusive to Hibernate 8.
 
 | Sample | Start here | What to show in the editor |
 | --- | --- | --- |
 | Named JPQL statement | `BookService.renameBook` → `Book` / `@NamedStatement(name = "Book.rename")` | Navigate from the string in `createNamedStatement("Book.rename")` to the JPQL text block. |
 | Named native SQL statement | `BookService.renameBookNative` → `Book` / `@NamedNativeStatement(name = "Book.renameNative")` | Navigate to the SQL declaration; compare the `book` table and column names with the JPQL entity properties. |
+| Ad hoc mutation statement | `BookService.changeAvailability` | Show `createStatement(…)`, parameter binding, and `Statement.execute()` returning the affected-row count. |
+| Criteria mutation statement | `BookService.changeAvailabilityWithCriteria` | Show a `CriteriaUpdate`, now a `CriteriaStatement`, passed to `createStatement(update).execute()`. The Criteria update builder itself predates JPA 4. |
+| JPQL-to-Criteria conversion | `Jpa4BookQueries.findAvailableBooks` | Show `CriteriaBuilder.createQuery(Book.class, jpql)`, `getRootList()`, and an additional availability predicate combined with the original name filter. |
+| Implicit JPQL record construction | `Jpa4BookQueries.findSummaries` → `BookSummary` | Show a multi-column `SELECT` without `SELECT new`, with `BookSummary.class` supplying the constructor result type. |
+| Typed native record result | `Jpa4BookQueries.findSummariesNative` → `BookSummary` | Show `createNativeQuery(sql, BookSummary.class)` returning typed records without `@SqlResultSetMapping` or casts. Column order and types match the record constructor. |
+| Typed entity graph query | `Jpa4BorrowingQueries.findWithDetails` → `Borrowing` | Show `getEntityGraph(Borrowing.class, "Borrowing.details")` and `createQuery(jpql, graph)`; the graph supplies both the result type and load plan. |
+| Batch entity lookup | `Jpa4BookQueries.getBooks` | Show `EntityManager.getMultiple(Book.class, ids)`. Results preserve requested ID order, including duplicates; a missing ID fails instead of producing a null entry. |
+
+Mutations flush pending entity changes, clear stale managed state, and evict the affected book and catalogue caches. The examples have no additional HTTP endpoints; run them through `Jpa4BookExamplesTest` and `BorrowingQuerySamplesTest`.
+
+The [JPA 4 revision history](https://github.com/jakartaee/persistence/blob/main/spec/src/main/asciidoc/appA-revision-history.adoc) describes the API and query-result changes. This project remains pinned to milestone APIs; later JPA 4 drafts may differ.
+
+### Other Hibernate capabilities
+
+These examples also work with earlier Hibernate releases and do not demonstrate a Hibernate 8 or JPA 4 addition.
+
+| Sample | Start here | What to show in the editor |
+| --- | --- | --- |
 | HQL completion and validation | `BorrowingRepository.findOverdueBorrowings` | Invoke completion after `b.member.` to show `email`, `enabled`, and other mapped properties; navigate between `:borrowedBefore` / `:emailDomain` and their `@Param` declarations. |
 | Record projection | `BorrowingRepository.findSummariesByMemberId` → `BorrowingSummary` | Show the `SELECT new` constructor expression beside the record; navigate from the query to its constructor or from property paths to entity fields. |
 | Named entity graph | `BorrowingRepository.findById` → `Borrowing` / `@NamedEntityGraph(name = "Borrowing.details")` | Navigate from the graph name to its declaration and show completion or navigation for the `book`, `requestedBook`, and `member` attribute names. |
@@ -38,7 +60,7 @@ On the default macOS keymap, use **⌘B** for Go to Declaration, **⌥Space** fo
 
 For an inspection screenshot, temporarily change `b.member.email` to `b.member.emali` in the overdue query, or change `:borrowedBefore` to a name that does not match `@Param`. Capture the diagnostic, then undo the edit before running the application: Spring Data validates these queries at startup.
 
-`BookCachingTest` exercises both JPQL and SQL mutations, including affected-row counts and cache refresh. `BorrowingQuerySamplesTest` covers overdue filtering, record results, and detached graph associations. `BookFineRateQuerySamplesTest` covers historical rates, future-rate exclusion, per-book ranking, and deterministic ordering when effective dates tie.
+`Jpa4BookExamplesTest` covers typed JPQL/native record results, Criteria filtering, ordered batch loading, missing IDs, mutation row counts, persistence-context refresh, and cache eviction. `BookCachingTest` covers the original JPQL mutation and cache behavior. `BorrowingQuerySamplesTest` covers overdue filtering, record results, and graph associations loaded through both the repository and the JPA 4 graph query API. `BookFineRateQuerySamplesTest` covers historical rates, future-rate exclusion, per-book ranking, and deterministic ordering when effective dates tie.
 
 ## Application Architecture
 

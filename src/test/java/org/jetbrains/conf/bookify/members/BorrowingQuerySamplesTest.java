@@ -28,6 +28,9 @@ class BorrowingQuerySamplesTest {
     private BorrowingRepository borrowingRepository;
 
     @Autowired
+    private Jpa4BorrowingQueries jpa4Queries;
+
+    @Autowired
     private EntityManager entityManager;
 
     @Test
@@ -88,6 +91,29 @@ class BorrowingQuerySamplesTest {
         assertThat(loaded.getBook().getName()).isEqualTo("The borrowed edition");
         assertThat(loaded.getRequestedBook().getName()).isEqualTo("The requested edition");
         assertThat(loaded.getMember().getName()).isEqualTo("Graph reader");
+    }
+
+    @Test
+    void typedGraphQueryFiltersByMemberAndLoadsDetailsForDetachedUse() {
+        Member reader = member("JPA 4 reader", "jpa4@screenshot.invalid", true);
+        Member other = member("Other JPA 4 reader", "other-jpa4@screenshot.invalid", true);
+        Book book = book("JPA 4 borrowed edition");
+        Book requestedBook = book("JPA 4 requested edition");
+        Borrowing expected = new Borrowing(null, book, requestedBook, reader,
+                CUTOFF, null, BorrowingStatus.APPROVED);
+        entityManager.persist(expected);
+        borrowing(other, book, BorrowingStatus.APPROVED, CUTOFF, null);
+        flushAndClear();
+
+        var results = jpa4Queries.findWithDetails(reader.getId());
+        entityManager.clear();
+
+        assertThat(results).extracting(Borrowing::getId).containsExactly(expected.getId());
+        Borrowing loaded = results.getFirst();
+        assertThat(loaded.getBook().getName()).isEqualTo("JPA 4 borrowed edition");
+        assertThat(loaded.getRequestedBook().getName()).isEqualTo("JPA 4 requested edition");
+        assertThat(loaded.getMember().getName()).isEqualTo("JPA 4 reader");
+        assertThat(jpa4Queries.findWithDetails(UUID.randomUUID())).isEmpty();
     }
 
     private Member member(String name, String email, boolean enabled) {

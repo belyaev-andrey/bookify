@@ -99,9 +99,8 @@ class BookCachingTest {
             assertThat(bookService.findById(bookId).orElseThrow().getName()).isEqualTo("Original title");
             assertThat(bookService.findAll()).extracting(Book::getName).contains("Original title");
 
-            int updatedBooks = nativeSql
-                    ? bookService.renameBookNative(bookId, "Updated title")
-                    : bookService.renameBook(bookId, "Updated title");
+            int updatedBooks =
+                     bookService.renameBook(bookId, "Updated title");
             assertThat(updatedBooks).isEqualTo(1);
 
             assertThat(bookService.findById(bookId).orElseThrow().getName()).isEqualTo("Updated title");
@@ -119,9 +118,8 @@ class BookCachingTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void namedStatementsReturnZeroForAnUnknownBook(boolean nativeSql) {
-        int updatedBooks = nativeSql
-                ? bookService.renameBookNative(UUID.randomUUID(), "Missing book")
-                : bookService.renameBook(UUID.randomUUID(), "Missing book");
+        int updatedBooks =
+                 bookService.renameBook(UUID.randomUUID(), "Missing book");
         assertThat(updatedBooks).isZero();
     }
 

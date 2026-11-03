@@ -17,6 +17,14 @@ import java.util.UUID;
                 WHERE b.id = :id
                 """
 )
+@NamedNativeStatement(
+        name = "Book.renameNative",
+        statement = """
+                UPDATE book
+                SET name = :name
+                WHERE id = :id
+                """
+)
 @NullUnmarked
 public class Book implements Persistable<@NonNull UUID> {
 

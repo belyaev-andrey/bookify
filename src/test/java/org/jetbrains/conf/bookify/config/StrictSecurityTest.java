@@ -57,6 +57,13 @@ class StrictSecurityTest {
     }
 
     @Test
+    void actuatorHealth_withoutAuth_returnsOk() {
+        var result = mockMvc.get().uri("/actuator/health");
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+    }
+
+    @Test
     void postBooks_withLibrarianRole_isForbidden() {
         var result = mockMvc.post()
                 .uri("/api/books")

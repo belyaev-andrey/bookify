@@ -31,6 +31,7 @@ class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/members",
                                 "/api/books"
@@ -68,6 +69,7 @@ class SecurityConfig {
     SecurityFilterChain strictSecurityFilterChain(HttpSecurity http) {
         http
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/members",
                                 "/api/books"

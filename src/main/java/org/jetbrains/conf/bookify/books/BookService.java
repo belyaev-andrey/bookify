@@ -71,7 +71,59 @@ class BookService {
         entityManager.clear();
         return updatedBooks;
     }
-    
+
+    /** JPA 4 named native mutation; the declaration uses SQL table and column names. */
+    @Caching(evict = {
+            @CacheEvict(cacheNames = BOOKS_CACHE, key = "#id"),
+            @CacheEvict(cacheNames = ALL_BOOKS_CACHE, allEntries = true)
+    })
+    int renameBookNative(UUID id, String name) {
+        entityManager.flush();
+        int updatedBooks = entityManager.createNamedStatement("Book.renameNative")
+                .setParameter("id", id)
+                .setParameter("name", name)
+                .execute();
+        entityManager.clear();
+        return updatedBooks;
+    }
+
+    /** JPA 4 separates ad hoc mutations from queries that return rows. */
+    @Caching(evict = {
+            @CacheEvict(cacheNames = BOOKS_CACHE, key = "#id"),
+            @CacheEvict(cacheNames = ALL_BOOKS_CACHE, allEntries = true)
+    })
+    int changeAvailability(UUID id, boolean available) {
+        entityManager.flush();
+        int updatedBooks = entityManager.createStatement("""
+                UPDATE Book b
+                SET b.available = :available
+                WHERE b.id = :id
+                """)
+                .setParameter("id", id)
+                .setParameter("available", available)
+                .execute();
+        entityManager.clear();
+        return updatedBooks;
+    }
+
+    /** CriteriaUpdate is now a CriteriaStatement, executed through the JPA 4 Statement API. */
+    @Caching(evict = {
+            @CacheEvict(cacheNames = BOOKS_CACHE, key = "#id"),
+            @CacheEvict(cacheNames = ALL_BOOKS_CACHE, allEntries = true)
+    })
+    int changeAvailabilityWithCriteria(UUID id, boolean available) {
+        var builder = entityManager.getCriteriaBuilder();
+        var update = builder.createCriteriaUpdate(Book.class);
+        var book = update.from(Book.class);
+        update.set(book.<Boolean>get("available"), available);
+        update.where(builder.equal(book.get("id"), id));
+
+        entityManager.flush();
+        int updatedBooks = entityManager.createStatement(update).execute();
+        entityManager.clear();
+        return updatedBooks;
+    }
+
     /**
      * Remove a book from the catalog
      * @param id the id of the book to remove
