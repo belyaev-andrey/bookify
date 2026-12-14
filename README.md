@@ -5,11 +5,11 @@ This project demonstrates the use of Spring Modulith to create a modular applica
 ## Runtime stack
 
 - Java 21 or later
-- Spring Boot 4.2.0-RC1, including Spring Framework 7.1.0-RC1 and Spring Data JPA 4.2.0-RC1
-- Hibernate ORM 8.0.0.Beta3 and Jakarta Persistence 4.0.0-M7
-- Spring Modulith 2.2.0-RC1
+- Spring Boot 4.2.0, including Spring Framework 7.1.0 and Spring Data JPA 4.2.0
+- Hibernate ORM 8.0.0.CR3 and Jakarta Persistence 4.0.0-M8
+- Spring Modulith 2.2.0
 
-This branch uses preview releases. The Hibernate and Jakarta Persistence versions explicitly override Spring Boot's defaults. Spring Data JPA 4.2 supplies compatibility adapters for the JPA 4.0 APIs.
+Hibernate ORM and Jakarta Persistence are still preview releases. The Hibernate and Jakarta Persistence versions explicitly override Spring Boot's defaults. Spring Data JPA 4.2 supplies compatibility adapters for the JPA 4.0 APIs.
 
 Spring Modulith persists its event publication log through its JDBC starter because its JPA event store still calls query methods removed in JPA 4.0. Application entities and repositories use Hibernate and Spring Data JPA. The JDBC store uses the existing event publication tables managed by Liquibase; automatic JDBC schema initialization is disabled.
 
@@ -23,7 +23,7 @@ The event publication integration tests cover successful asynchronous processing
 
 ## Hibernate screenshot samples
 
-All examples are executable against PostgreSQL through the integration tests, using Hibernate **8.0.0.Beta3** and Jakarta Persistence **4.0.0-M7**.
+All examples are executable against PostgreSQL through the integration tests, using Hibernate **8.0.0.CR3** and Jakarta Persistence **4.0.0-M8**.
 
 ### Hibernate 8 / JPA 4 API samples
 
