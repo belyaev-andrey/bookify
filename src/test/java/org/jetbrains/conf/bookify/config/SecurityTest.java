@@ -35,8 +35,9 @@ class SecurityTest {
 
     @Test
     void actuatorEndpointsAreExposedAsConfigured() {
-        assertThat(environment.getProperty("management.endpoints.web.exposure.include")).isEqualTo("*");
-        assertThat(environment.getProperty("management.endpoints.jmx.exposure.include")).isEqualTo("health,info");
+        assertThat(environment.getProperty("management.endpoints.web.exposure.include")).isEqualTo("health,info");
+        assertThat(environment.getProperty("management.endpoints.jmx.exposure.include"))
+                .isEqualTo("health,info,beans,mappings,conditions,env,metrics");
     }
 
     @Nested
@@ -151,10 +152,12 @@ class SecurityTest {
         }
 
         @Test
-        void actuatorBeans_withoutAuth_returnsOk() {
+        void actuatorBeans_isNotExposedOverHttp() {
+            // /actuator/** is permitted anonymously, so only the web exposure list keeps
+            // beans, env and the other diagnostic endpoints off HTTP (they are JMX-only).
             var result = mockMvc.get().uri("/actuator/beans");
 
-            assertThat(result).hasStatus(HttpStatus.OK);
+            assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
         }
     }
 
